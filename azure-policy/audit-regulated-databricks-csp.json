@@ -1,0 +1,86 @@
+{
+  "properties": {
+    "displayName": "Regulated Azure Databricks workspaces should enable the matching compliance security profile",
+    "policyType": "Custom",
+    "mode": "Indexed",
+    "description": "Audits Azure Databricks workspaces declared as regulated by tag when the Compliance Security Profile is not enabled or the declared standard is not selected.",
+    "metadata": {
+      "category": "Databricks"
+    },
+    "parameters": {
+      "effect": {
+        "type": "String",
+        "metadata": {
+          "displayName": "Effect"
+        },
+        "allowedValues": [
+          "Audit",
+          "Disabled"
+        ],
+        "defaultValue": "Audit"
+      },
+      "regulatoryStandardTagName": {
+        "type": "String",
+        "metadata": {
+          "displayName": "Regulatory standard tag name",
+          "description": "Tag whose value declares one applicable Azure Databricks compliance standard."
+        },
+        "defaultValue": "RegulatoryStandard"
+      },
+      "regulatedValues": {
+        "type": "Array",
+        "metadata": {
+          "displayName": "Regulated tag values",
+          "description": "Values treated as regulated. Values must match the strings returned in complianceStandards by the workspace ARM resource."
+        },
+        "defaultValue": [
+          "HIPAA",
+          "HITRUST",
+          "IRAP_PROTECTED",
+          "PCI_DSS",
+          "C5",
+          "K_FSI",
+          "CYBER_ESSENTIAL_PLUS",
+          "CANADA_PROTECTED_B",
+          "TISAX",
+          "ISMAP"
+        ]
+      }
+    },
+    "policyRule": {
+      "if": {
+        "allOf": [
+          {
+            "field": "type",
+            "equals": "Microsoft.Databricks/workspaces"
+          },
+          {
+            "field": "[concat('tags[', parameters('regulatoryStandardTagName'), ']')]",
+            "in": "[parameters('regulatedValues')]"
+          },
+          {
+            "anyOf": [
+              {
+                "field": "Microsoft.Databricks/workspaces/enhancedSecurityCompliance.complianceSecurityProfile.value",
+                "notEquals": "Enabled"
+              },
+              {
+                "count": {
+                  "field": "Microsoft.Databricks/workspaces/enhancedSecurityCompliance.complianceSecurityProfile.complianceStandards[*]",
+                  "where": {
+                    "field": "Microsoft.Databricks/workspaces/enhancedSecurityCompliance.complianceSecurityProfile.complianceStandards[*]",
+                    "equals": "[field(concat('tags[', parameters('regulatoryStandardTagName'), ']'))]"
+                  }
+                },
+                "equals": 0
+              }
+            ]
+          }
+        ]
+      },
+      "then": {
+        "effect": "[parameters('effect')]"
+      }
+    }
+  }
+}

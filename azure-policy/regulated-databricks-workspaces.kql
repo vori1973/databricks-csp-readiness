@@ -1,0 +1,36 @@
+Resources
+| where type =~ 'microsoft.databricks/workspaces'
+| extend
+    RegulatoryStandard=tostring(tags['RegulatoryStandard']),
+    Owner=tostring(tags['Owner']),
+    CSPStatus=tostring(
+        properties.enhancedSecurityCompliance.complianceSecurityProfile.value
+    ),
+    SelectedStandards=tostring(
+        properties.enhancedSecurityCompliance.complianceSecurityProfile.complianceStandards
+    )
+| extend ClassificationStatus=case(
+    isempty(RegulatoryStandard), 'Unclassified',
+    RegulatoryStandard =~ 'NONE', 'Not regulated',
+    'Regulated'
+)
+| extend CSPReviewStatus=case(
+    ClassificationStatus == 'Unclassified', 'Assign owner and classify',
+    ClassificationStatus == 'Not regulated', 'No CSP requirement from classification',
+    CSPStatus !~ 'Enabled', 'Action - CSP not enabled',
+    SelectedStandards !contains RegulatoryStandard, 'Action - declared standard not selected',
+    'Configured - continue prerequisite validation'
+)
+| project
+    subscriptionId,
+    resourceGroup,
+    name,
+    location,
+    Owner,
+    RegulatoryStandard,
+    ClassificationStatus,
+    CSPStatus,
+    SelectedStandards,
+    CSPReviewStatus,
+    id
+| order by ClassificationStatus asc, subscriptionId asc, name asc

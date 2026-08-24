@@ -1,0 +1,57 @@
+{
+  "properties": {
+    "displayName": "Azure Databricks workspaces should have a regulatory classification",
+    "policyType": "Custom",
+    "mode": "Indexed",
+    "description": "Audits Azure Databricks workspaces that do not have an explicit regulatory-standard tag. Azure cannot infer whether a workspace processes regulated data; the tag must be populated from the organization's data-classification process.",
+    "metadata": {
+      "category": "Databricks"
+    },
+    "parameters": {
+      "effect": {
+        "type": "String",
+        "metadata": {
+          "displayName": "Effect"
+        },
+        "allowedValues": [
+          "Audit",
+          "Disabled"
+        ],
+        "defaultValue": "Audit"
+      },
+      "regulatoryStandardTagName": {
+        "type": "String",
+        "metadata": {
+          "displayName": "Regulatory standard tag name",
+          "description": "Tag whose value declares the applicable standard, or NONE when the workspace is not regulated."
+        },
+        "defaultValue": "RegulatoryStandard"
+      }
+    },
+    "policyRule": {
+      "if": {
+        "allOf": [
+          {
+            "field": "type",
+            "equals": "Microsoft.Databricks/workspaces"
+          },
+          {
+            "anyOf": [
+              {
+                "field": "[concat('tags[', parameters('regulatoryStandardTagName'), ']')]",
+                "exists": "false"
+              },
+              {
+                "field": "[concat('tags[', parameters('regulatoryStandardTagName'), ']')]",
+                "equals": ""
+              }
+            ]
+          }
+        ]
+      },
+      "then": {
+        "effect": "[parameters('effect')]"
+      }
+    }
+  }
+}

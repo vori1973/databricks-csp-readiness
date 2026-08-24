@@ -1,0 +1,19 @@
+Resources
+| where type =~ 'microsoft.databricks/workspaces'
+| summarize
+    WorkspaceCount=count(),
+    Workspaces=make_set(name, 1000),
+    Regions=make_set(location, 100)
+    by subscriptionId
+| join kind=leftouter (
+    ResourceContainers
+    | where type =~ 'microsoft.resources/subscriptions'
+    | project subscriptionId, subscriptionName=name
+) on subscriptionId
+| project
+    subscriptionName,
+    subscriptionId,
+    WorkspaceCount,
+    Workspaces,
+    Regions
+| order by WorkspaceCount desc

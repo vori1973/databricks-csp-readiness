@@ -1,0 +1,27 @@
+# Source and generated documents
+*.pdf
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Editor settings
+.idea/
+.vscode/
+*.code-workspace
+
+# Temporary files and logs
+*.log
+*.tmp
+*.temp
+*.bak
+*~
+
+# Azure CLI and local deployment state
+.azure/
+
+# Environment and secret files
+.env
+.env.*
+!.env.example
